@@ -13,6 +13,7 @@ from typing import Any
 
 from flask import Flask, request, send_from_directory
 from flask_restx import Api, Resource, fields  # type: ignore[import-untyped]
+from redis.exceptions import RedisError
 
 from lookyloo_models import CaptureSettingsError
 from lacuscore import CaptureStatus, CaptureResponse
@@ -23,7 +24,7 @@ from lacus.lacus import Lacus
 
 from werkzeug.routing import BaseConverter
 
-from .helpers import get_secret_key
+from .helpers import check_tactus_http, check_xpra_http, get_secret_key
 from .proxied import ReverseProxied
 
 logging.config.dictConfig(get_config('logging'))
@@ -255,6 +256,59 @@ class RemoteHeadedSession(Resource):  # type: ignore[misc]
             'created_at': meta.get('created_at'),
             'expires_at': meta.get('expires_at'),
         }
+
+
+interactive_health_model = api.model('InteractiveHealth', {
+    'tactus': fields.String(description='HTTP reachability of the configured Tactus listener.',
+                            enum=['available', 'unavailable']),
+    'xpra': fields.String(description='HTTP reachability of the capture’s Xpra socket, when a capture UUID is supplied.',
+                         enum=['available', 'unavailable', 'inactive', 'unknown']),
+    'session_status': fields.String(description='Stored session status, when a capture UUID is supplied.'),
+    'message': fields.String(description='Details about a failed check.'),
+})
+
+
+@api.route('/interactive/health', '/interactive/<uuid:capture_uuid>/health')
+@api.doc(description='Check Tactus HTTP reachability and, with a capture UUID, the capture’s Xpra socket.')
+class InteractiveHealth(Resource):  # type: ignore[misc]
+
+    @api.response(200, 'The requested components are reachable.', interactive_health_model)  # type: ignore[untyped-decorator]
+    @api.response(403, 'Interactive captures are disabled.')  # type: ignore[untyped-decorator]
+    @api.response(404, 'No interactive session metadata exists for the supplied UUID.')  # type: ignore[untyped-decorator]
+    @api.response(409, 'The requested session is inactive.', interactive_health_model)  # type: ignore[untyped-decorator]
+    @api.response(503, 'A requested component or the session metadata is unavailable.', interactive_health_model)  # type: ignore[untyped-decorator]
+    def get(self, capture_uuid: str | None = None) -> tuple[dict[str, str], int]:
+        if not lacus.remote_headed_allowed:
+            return {'message': 'Remote headfull captures are disabled by configuration.'}, 403
+
+        settings = get_config('generic', 'remote_headed_settings')
+        tactus_up = check_tactus_http(settings.get('tactus_listen_ip'), settings.get('tactus_listen_port'))
+        health = {'tactus': 'available' if tactus_up else 'unavailable'}
+        if capture_uuid is None:
+            return health, 200 if tactus_up else 503
+
+        capture_uuid = capture_uuid.lower()
+        try:
+            metadata = lacus.core.get_session_metadata(capture_uuid)
+            if not metadata:
+                return {'message': f'No remote headed session metadata for capture UUID {capture_uuid}.'}, 404
+
+            status = int(metadata.get('status', SessionStatus.UNKNOWN))
+            health['session_status'] = _session_status_to_str(status)
+            if status != SessionStatus.READY:
+                health['xpra'] = 'inactive'
+                return health, 409
+
+            backend_metadata = lacus.core.get_session_backend_metadata(capture_uuid)
+        except RedisError:
+            health['xpra'] = 'unknown'
+            health['message'] = 'Unable to retrieve interactive session metadata.'
+            return health, 503
+
+        socket_path = (backend_metadata or {}).get('socket_path')
+        xpra_up = bool(socket_path and check_xpra_http(socket_path))
+        health['xpra'] = 'available' if xpra_up else 'unavailable'
+        return health, 200 if tactus_up and xpra_up else 503
 
 
 @api.route('/interactive/<uuid:capture_uuid>/finish')
