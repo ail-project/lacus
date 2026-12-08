@@ -1,6 +1,6 @@
 [project]
 name = "lacus"
-version = "1.28.1"
+version = "1.28.2"
 description = " A capturing system using playwright, as a web service."
 authors = [{name="Raphaël Vinot", email="raphael.vinot@circl.lu"}]
 license = "BSD-3-Clause"
@@ -44,7 +44,7 @@ tactus = "bin.start_tactus:main"
 [tool.poetry.group.dev.dependencies]
 mypy = "^2.4.1"
 types-redis = "^4.6.0.20241004"
-types-psutil = "^7.2.2.20261122"
+types-psutil = "^7.2.2.20261206"
 
 [build-system]
 requires = ["poetry-core>=2.0"]
