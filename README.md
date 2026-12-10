@@ -288,6 +288,25 @@ Retrieve the result (poll until status is not `"unknown"`):
 curl -s http://localhost:7100/capture_result/$UUID
 ```
 
+### Health checks
+
+```bash
+# Check the shared Tactus HTTP listener.
+curl -i http://localhost:7100/interactive/health
+# Check Tactus and the Xpra HTTP listener for a specific capture.
+curl -i http://localhost:7100/interactive/$UUID/health
+```
+
+The checks return `200` when the requested components respond and `503` when
+one is unavailable. The response reports `tactus` and, for a capture UUID,
+`xpra` and `session_status` separately. The UUID endpoint returns `409` for an
+inactive session and `404` when its metadata is missing. Both endpoints return
+`403` when remote headed captures are disabled.
+
+These probes run from the Lacus API against the configured Tactus listener and
+the private Xpra socket. To check the public reverse proxy, request the
+published `view_url` from the client network.
+
 ## Third-party integration
 
 ### Architectural note
