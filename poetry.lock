@@ -1956,18 +1956,18 @@ mypy_extensions = ">=1.2.0"
 
 [[package]]
 name = "lookyloo-models"
-version = "0.5.0"
+version = "0.5.1"
 description = "All the Pydantic models used across Lookyloo"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "lookyloo_models-0.5.0-py3-none-any.whl", hash = "sha256:f2540980268c9ffa268c9d2fbc941c5c60a30d608f9dae32df6bf52189b949bc"},
-    {file = "lookyloo_models-0.5.0.tar.gz", hash = "sha256:9302428ea66294e086536f2a1cc3f26684b6f34282aa3f7fe9c5ddc7babc48a3"},
+    {file = "lookyloo_models-0.5.1-py3-none-any.whl", hash = "sha256:63af66a65fa3d988f6a156dec3110b8200331432bbae567176fbf104a56e8e91"},
+    {file = "lookyloo_models-0.5.1.tar.gz", hash = "sha256:521619298dbfb3b271c630ea4677a7e0a8f44edbb06e708d2585a75e21dd30a5"},
 ]
 
 [package.dependencies]
-dateparser = ">=1.4"
+dateparser = ">=1.5"
 orjson = ">=3.13"
 pydantic = ">=2.14"
 pydantic-extra-types = ">=2.11"
@@ -2731,14 +2731,14 @@ black = ["black (>=25.9.0)"]
 
 [[package]]
 name = "playwrightcapture"
-version = "1.43.9"
+version = "1.43.10"
 description = "A simple library to capture websites using playwright"
 optional = false
 python-versions = "<3.16,>=3.11"
 groups = ["main"]
 files = [
-    {file = "playwrightcapture-1.43.9-py3-none-any.whl", hash = "sha256:e4dde348cdb7cc712e507c2e37ace9e1ec491b7ad96b0952761e35d2e9b64f11"},
-    {file = "playwrightcapture-1.43.9.tar.gz", hash = "sha256:2550e07849f3c0d93081cad3072169fdafd344e0ad80708e88a56e6f5126e932"},
+    {file = "playwrightcapture-1.43.10-py3-none-any.whl", hash = "sha256:4847310264f983b76471ceb02f23ee51c0f97c01fb762ae82c08728d30ae19e1"},
+    {file = "playwrightcapture-1.43.10.tar.gz", hash = "sha256:5217e8233de973d41d4bc46c3d7eb19bdedf01877abc91d24846f784105a2d97"},
 ]
 
 [package.dependencies]
@@ -2747,7 +2747,7 @@ aiohttp-socks = ">=0.12.0"
 beautifulsoup4 = {version = ">=4.15.0", extras = ["charset-normalizer", "lxml"]}
 charset-normalizer = ">=3.4.6,<4.0.0"
 dnspython = ">=2.9.0,<3.0.0"
-lookyloo-models = ">=0.5.0"
+lookyloo-models = ">=0.5.1"
 orjson = ">=3.12,<4.0.0"
 playwright = ">=1.66.0"
 playwright-stealth = ">=2.0.3"
@@ -4658,4 +4658,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "afff835c2f53191f285015731472c7d53278a13bbce895cbb12f717e632ff763"
+content-hash = "111eaebc58c5a162c6e4fc67004a8a10f27704cc6338e009a288a6f84a718d15"
