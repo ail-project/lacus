@@ -26,6 +26,7 @@
       "password": ""
     },
     "allow_headed": false,
+    "allow_interactive": false,
     "wireproxy_path": "/path/to/wireproxy",
     "remote_headed_settings": {
         "allow_remote_headed": false,
@@ -48,6 +49,7 @@
         "i2p_proxy": "URL to connect to an HTTP proxy for crawling i2P domains. If configured, all the URLs pointing to .i2p domains will be transparently resolved over this proxy. For Proxies exposed to the users, use 'proxies.json.sample'.",
         "trusted_timestamp_settings": "Settings to connect to a TimeStamp Authority",
         "global_proxy": "Proxy configuration to use for *all* the requests (except .onions)",
+        "allow_interactive": "Allow live programmatic sessions. Use a trusted client network and HTTPS.",
         "allow_headed": "Allow users to use the headed version of the browser. It requires a graphical environment.",
         "remote_headed_settings": "Configure the remote interactive settings, requires xpra.",
         "wireproxy_path": "Path to the wireproxy binary. Useful if you have wireguard VPNs to expose to lacus. Get it from there: https://github.com/whyvl/wireproxy/"
