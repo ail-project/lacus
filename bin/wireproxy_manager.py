@@ -18,7 +18,7 @@ from pathlib import Path
 from subprocess import Popen, PIPE
 from urllib.parse import urlparse
 
-import orjson
+import json
 
 from watchdog.events import (PatternMatchingEventHandler, DirCreatedEvent, DirDeletedEvent,
                              FileCreatedEvent, FileDeletedEvent, DirModifiedEvent, FileModifiedEvent)
@@ -142,7 +142,7 @@ class WireProxyFSManager(PatternMatchingEventHandler):
             self.proxies = {}
         else:
             with self.proxies_config_path.open('rb') as f:
-                self.proxies = orjson.loads(f.read())
+                self.proxies = json.load(f)
         # Add the ports in the config in the used ports
         for name, p in self.proxies.items():
             if p.get('proxy_url'):
@@ -229,8 +229,8 @@ class WireProxyFSManager(PatternMatchingEventHandler):
         if self.proxies.get(config_name) != proxy_config:
             # It's been changed, update and save
             self.proxies[config_name] = proxy_config
-            with self.proxies_config_path.open('wb') as f:
-                f.write(orjson.dumps(self.proxies, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS))
+            with self.proxies_config_path.open('w') as f:
+                json.dump(self.proxies, f, intent=2, sort_keys=True)
         return wg_config_changed
 
     def on_created(self, event: DirCreatedEvent | FileCreatedEvent) -> None:
@@ -285,7 +285,7 @@ class WireProxyFSManager(PatternMatchingEventHandler):
                     filepath.touch(exist_ok=True)
         elif isinstance(event, FileModifiedEvent) and filepath.name == 'proxies.json':
             with self.proxies_config_path.open('rb') as f:
-                proxies = orjson.loads(f.read())
+                proxies = json.load(f)
             if proxies == self.proxies:
                 # No changes with what we have in memory
                 return
@@ -309,8 +309,8 @@ class WireProxyFSManager(PatternMatchingEventHandler):
         if isinstance(event, FileDeletedEvent) and filepath.suffix == '.conf':
             self.logger.info(f'Config file deleted: {filepath}.')
             if self.proxies.pop(filepath.stem, None):
-                with self.proxies_config_path.open('wb') as f:
-                    f.write(orjson.dumps(self.proxies, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS))
+                with self.proxies_config_path.open('w') as f:
+                    json.dump(self.proxies, f, intent=2, sort_keys=True)
             self.stop_wireproxy(filepath.stem)
         elif isinstance(event, FileDeletedEvent) and filepath.name == 'proxies.json':
             self.logger.info(f'Proxies file deleted: {filepath}, reseting.')
@@ -321,8 +321,8 @@ class WireProxyFSManager(PatternMatchingEventHandler):
         """Remove the proxy entry from proxies.json."""
         if self.proxies.get(name):
             self.proxies[name]['stopped'] = True
-            with self.proxies_config_path.open('wb') as f:
-                f.write(orjson.dumps(self.proxies, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS))
+            with self.proxies_config_path.open('w') as f:
+                json.dump(self.proxies, f, indent=2, sort_keys=True)
 
     # ####  Manage proxy services #### #
 
