@@ -4,6 +4,44 @@
 
 A capturing system using playwright, as a web service.
 
+## Programmatic interactive sessions
+
+Install Lacus using the instructions below. To exercise the API from Python,
+install a version of PyLacus with `client.interactive_capture()` support.
+
+Set `"allow_interactive": true` in `config/generic.json` and restart the
+web service and capture workers. The default is off. Any client with access
+to enqueue can open a session when enabled. Restrict access to trusted
+clients, use HTTPS across networks and keep the same persistent secret key
+on all API workers. Forward the `X-Lacus-Session` header in both directions
+and keep it out of access logs. Allow time for synchronous commands in your
+web server and proxy timeouts, including a few seconds of overhead.
+
+1. Send `POST /enqueue` with `{"url":"https://example.org/","interactive":true}`.
+   Save the JSON UUID and use the returned `X-Lacus-Session` header on every
+   subsequent request for that UUID, including status and results. PyLacus
+   handles this automatically when you reuse the same client.
+2. Poll `GET /interactive/{uuid}` until the status changes from `starting`
+   to `ready`. Each open session occupies a capture slot.
+3. Send one JSON object per `POST /interactive/{uuid}/action`. For example,
+   `{"action":"screenshot_element","selector":"h1"}` returns the PNG in
+   `result` with `encoding` set to `base64`. A subsequent
+   `{"action":"click","selector":"h1","x":10,"y":12}` uses CSS pixels from
+   the top left of that PNG. Only the calling script talks to any analysis
+   service. See `PyLacus/examples/interactive_capture.py` in the client checkout.
+4. Send `POST /interactive/{uuid}/finish` to capture the current page. Wait
+   for `stopped`, then read `GET /capture_result/{uuid}`. To cancel a queued or
+   active job, send `POST /interactive/{uuid}/abort`. Terminal states
+   `aborted`, `expired` and `error` have an error result.
+
+Programmatic sessions use a single page with depth zero and run headless by
+default. Xpra uses the separate, mutually exclusive `remote_headfull` option.
+The session lifetime includes browser startup, client analysis and finalization.
+It is limited by `general_timeout_in_sec` and the server's `max_capture_time`.
+Action deadlines include queue time and default to 10 seconds. Set `timeout_ms`
+between 1 and 60000. Repeated `command_id` values return HTTP 409. If an
+action times out, inspect the page before repeating any side effects.
+
 # Install guide with Docker or Podman
 
 **This install method is not very well supported, use only if you know what you're doing, and are ready to debug issues you may encounter**
