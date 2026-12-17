@@ -50,7 +50,7 @@ types-psutil = "^7.2.2.20261206"
 requires = ["poetry-core>=2.0"]
 build-backend = "poetry.core.masonry.api"
 
-# Local development until the interactive API dependencies are released.
+# Temporary review commits. Switch to released packages before merging.
 [tool.poetry.dependencies]
-lookyloo-models = {path = "../lookyloo-models", develop = true}
-lacuscore = {path = "../LacusCore", develop = true}
+lookyloo-models = {git = "https://github.com/Terrtia/lookyloo-models.git", rev = "3ca29db12b5b6b42ab5b1e1e3b1f020174886906"}
+lacuscore = {git = "https://github.com/ail-project/LacusCore.git", rev = "e998cf3f9f8a4b132b419620480dffbca0b1fdb3"}

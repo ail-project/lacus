@@ -6,10 +6,8 @@ A capturing system using playwright, as a web service.
 
 ## Programmatic interactive sessions
 
-On the `interactive-captures` branches, check out `lacus`, `LacusCore`,
-`lookyloo-models` and `PyLacus` side by side. The three Poetry projects use
-local paths for the unreleased dependencies. Install them with `poetry install`
-in each directory after setting up the system dependencies below.
+Install Lacus using the instructions below. To exercise the API from Python,
+install a version of PyLacus with `client.interactive_capture()` support.
 
 Set `"allow_interactive": true` in `config/generic.json` and restart the
 web service and capture workers. The default is off. Any client with access

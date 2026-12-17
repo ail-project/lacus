@@ -1917,12 +1917,12 @@ optional = false
 python-versions = ">=3.11,<3.16"
 groups = ["main"]
 files = []
-develop = true
+develop = false
 
 [package.dependencies]
 dnspython = ">=2.9.0,<3.0.0"
 lookyloo-models = ">=0.5.6.dev0"
-playwrightcapture = {version = ">=1.43.9", extras = ["recaptcha"]}
+playwrightcapture = {version = ">=1.43.11", extras = ["recaptcha"]}
 pydantic = ">=2.14.4"
 redis = {version = ">=5.3.0,<6.0.0", extras = ["hiredis"]}
 typing-extensions = {version = ">=4.12.2,<5.0.0", markers = "python_version < \"3.12\""}
@@ -1931,8 +1931,10 @@ typing-extensions = {version = ">=4.12.2,<5.0.0", markers = "python_version < \"
 docs = ["Sphinx (>=9.2.0) ; python_version >= \"3.13\""]
 
 [package.source]
-type = "directory"
-url = "../LacusCore"
+type = "git"
+url = "https://github.com/ail-project/LacusCore.git"
+reference = "e998cf3f9f8a4b132b419620480dffbca0b1fdb3"
+resolved_reference = "e998cf3f9f8a4b132b419620480dffbca0b1fdb3"
 
 [[package]]
 name = "librt"
@@ -2079,7 +2081,7 @@ optional = false
 python-versions = ">=3.11, <4"
 groups = ["main"]
 files = []
-develop = true
+develop = false
 
 [package.dependencies]
 dateparser = ">=1.5"
@@ -2090,8 +2092,10 @@ pydantic-extra-types = ">=2.11"
 ua-parser = {version = ">=1.0", extras = ["regex"]}
 
 [package.source]
-type = "directory"
-url = "../lookyloo-models"
+type = "git"
+url = "https://github.com/Terrtia/lookyloo-models.git"
+reference = "3ca29db12b5b6b42ab5b1e1e3b1f020174886906"
+resolved_reference = "3ca29db12b5b6b42ab5b1e1e3b1f020174886906"
 
 [[package]]
 name = "lxml"
@@ -4874,4 +4878,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "85dd5bff614c5c30685df8eeaf12e17ecd24ec5f7831e107106727b692197767"
+content-hash = "a4882d58a022e58f588381db84fdce8795ec6bd45cdfa0ba8d75d88e8888872c"
