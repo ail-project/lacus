@@ -23,12 +23,13 @@ web server and proxy timeouts, including a few seconds of overhead.
    handles this automatically when you reuse the same client.
 2. Poll `GET /interactive/{uuid}` until the status changes from `starting`
    to `ready`. Each open session occupies a capture slot.
-3. Send one JSON object per `POST /interactive/{uuid}/action`. For example,
-   `{"action":"screenshot_element","selector":"h1"}` returns the PNG in
-   `result` with `encoding` set to `base64`. A subsequent
-   `{"action":"click","selector":"h1","x":10,"y":12}` uses CSS pixels from
-   the top left of that PNG. Only the calling script talks to any analysis
-   service. See `PyLacus/examples/interactive_capture.py` in the client checkout.
+3. Send `POST /interactive/{uuid}/batch` with 1–32 ordered commands, for example
+   `{"commands":[{"action":"get_html"},{"action":"screenshot_element","selector":"h1"}]}`.
+   Each entry in `results` contains a `result`, with `encoding` set to `base64`
+   for binary data. The first command ID identifies the batch in the reply.
+   Send a single click as `{"commands":[{"action":"click","selector":"h1","x":10,"y":12}]}`.
+   Offsets use CSS pixels from the top left of the element PNG. Only the
+   client contacts its analysis service. See `PyLacus/examples/interactive_capture.py`.
 4. Send `POST /interactive/{uuid}/finish` to capture the current page. Wait
    for `stopped`, then read `GET /capture_result/{uuid}`. To cancel a queued or
    active job, send `POST /interactive/{uuid}/abort`. Terminal states
@@ -38,9 +39,20 @@ Programmatic sessions use a single page with depth zero and run headless by
 default. Xpra uses the separate, mutually exclusive `remote_headfull` option.
 The session lifetime includes browser startup, client analysis and finalization.
 It is limited by `general_timeout_in_sec` and the server's `max_capture_time`.
-Action deadlines include queue time and default to 10 seconds. Set `timeout_ms`
-between 1 and 60000. Repeated `command_id` values return HTTP 409. If an
-action times out, inspect the page before repeating any side effects.
+Each command has a `timeout_ms` of 1–60000 (default 10000). The overall batch
+deadline includes queue time and is the smaller of the sum of those timeouts
+and the top-level `timeout_ms` (default and maximum 60000).
+
+An invalid batch returns HTTP 400 before any command runs. All command IDs are
+reserved on submission, including the ones after a failed step. Reusing an ID
+in another batch returns HTTP 409. When execution fails, the response contains
+`failed_index` (zero-based), `error` and the completed `results`. HTTP 422 indicates
+an action error and HTTP 504 indicates a timeout. No subsequent command runs
+after the failed step. No rollback occurs. If the reply was lost, inspect the
+page before repeating any side effects.
+
+This API replaces the draft `/action` route. Update the client, API and worker
+together after draining any existing interactive sessions.
 
 # Install guide with Docker or Podman
 

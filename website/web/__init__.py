@@ -16,7 +16,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 from flask_restx import Api, Resource, fields  # type: ignore[import-untyped]
 
 from pydantic import ValidationError
-from lookyloo_models import CaptureSettingsError, interactive_action
+from lookyloo_models import CaptureSettingsError, InteractiveBatch
 from lacuscore import CaptureStatus, CaptureResponse, InteractiveSession, InteractiveError
 from lacuscore.helpers import SessionStatus, SessionMetadata
 
@@ -340,7 +340,7 @@ class RemoteHeadedFinish(Resource):  # type: ignore[misc]
 action_model = api.model('InteractiveAction', {
     'action': fields.String(required=True, description='Playwright operation', example='click'),
     'command_id': fields.String(description='Unique per session. Generated if omitted.'),
-    'timeout_ms': fields.Integer(description='Queue and execution deadline in ms (1 to 60000)', default=10000),
+    'timeout_ms': fields.Integer(description='Per-action deadline in ms (1 to 60000)', default=10000),
     'selector': fields.String(description='Playwright locator selector'),
     'x': fields.Float(description='Horizontal CSS pixel offset'),
     'y': fields.Float(description='Vertical CSS pixel offset'),
@@ -351,20 +351,26 @@ action_model = api.model('InteractiveAction', {
 })
 
 
-@api.route('/interactive/<uuid:capture_uuid>/action')
-@api.doc(description='Run one validated Playwright action. Requires X-Lacus-Session.')
-class LiveAction(Resource):  # type: ignore[misc]
-    @api.doc(body=action_model)  # type: ignore[untyped-decorator]
+batch_model = api.model('InteractiveBatch', {
+    'commands': fields.List(fields.Nested(action_model), required=True, description='1 to 32 ordered actions'),
+    'timeout_ms': fields.Integer(description='Batch deadline including queue time in ms (1 to 60000)', default=60000),
+})
+
+
+@api.route('/interactive/<uuid:capture_uuid>/batch')
+@api.doc(description='Run validated actions in order. Stops at the first failure. Requires X-Lacus-Session.')
+class LiveBatch(Resource):  # type: ignore[misc]
+    @api.doc(body=batch_model)  # type: ignore[untyped-decorator]
     def post(self, capture_uuid: str) -> tuple[dict[str, Any], int]:
         session = _live_session(capture_uuid)
         if not session:
             return {'error': 'Unknown programmatic session'}, 404
         try:
-            command = interactive_action.validate_python(request.get_json(force=True))
+            batch = InteractiveBatch.model_validate(request.get_json(force=True))
         except ValidationError as exc:
-            return {'error': 'Invalid action', 'details': exc.errors(include_input=False, include_context=False)}, 400
+            return {'error': 'Invalid batch', 'details': exc.errors(include_input=False, include_context=False)}, 400
         try:
-            reply = session.execute(command)
+            reply = session.execute(batch)
         except InteractiveError as exc:
             return {'error': str(exc)}, exc.status
         if not reply['success']:
