@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import hmac
 import logging
 import logging.config
 import os
@@ -11,11 +12,12 @@ from collections import defaultdict
 from importlib.metadata import version
 from typing import Any
 
-from flask import Flask, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 from flask_restx import Api, Resource, fields  # type: ignore[import-untyped]
 
-from lookyloo_models import CaptureSettingsError
-from lacuscore import CaptureStatus, CaptureResponse
+from pydantic import ValidationError
+from lookyloo_models import CaptureSettingsError, InteractiveBatch
+from lacuscore import CaptureStatus, CaptureResponse, InteractiveSession, InteractiveError
 from lacuscore.helpers import SessionStatus, SessionMetadata
 
 from lacus.default import get_config
@@ -127,6 +129,7 @@ submit_fields_post = api.model('SubmitFieldsPost', {
     'headless': fields.Boolean(description="If false, run the browser in headed mode. Requires a graphical environment", example=True),
     'init_script': fields.String(description="A JavaScript to execute on each captured page", example="console.log('This is a test');"),
     'max_retries': fields.Integer(description=f"The maximum anount of retries for this capture (any value higher than {max_retries} will be ignored).", example=max_retries),
+    'interactive': fields.Boolean(description="Keep a browser open for programmatic control. Save the X-Lacus-Session response header.", example=False),
     'remote_headfull': fields.Boolean(description="If true, enqueue a headed remote capture session.", example=False),
     'force': fields.Boolean(description="Force a capture, even if the same one was already done recently", example=False),
     'recapture_interval': fields.Integer(description="The minimal interval to re-trigger a capture, unless force is True", example=300),
@@ -135,13 +138,40 @@ submit_fields_post = api.model('SubmitFieldsPost', {
 })
 
 
+@app.after_request
+def _protect_live_data(response: Response) -> Response:
+    if 'X-Lacus-Session' in request.headers or 'X-Lacus-Session' in response.headers:
+        response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+def _session_token(uuid: str) -> str:
+    # Never store a capability in the Redis settings exposed by monitoring.
+    return hmac.digest(get_secret_key(), f'live:{uuid}'.encode(), 'sha256').hex()
+
+
+def _live_session(uuid: str) -> InteractiveSession | None:
+    session = InteractiveSession(lacus.core.redis, uuid)
+    if not session.redis.exists(session.key):
+        return None
+    token = request.headers.get('X-Lacus-Session', '')
+    if not hmac.compare_digest(token.encode(), _session_token(uuid).encode()):
+        api.abort(403, 'Missing or invalid X-Lacus-Session header.')
+    return session
+
+
 @api.route('/enqueue')
 class Enqueue(Resource):  # type: ignore[misc]
 
     @api.doc(body=submit_fields_post)  # type: ignore[untyped-decorator]
     @api.produces(['text/text'])  # type: ignore[untyped-decorator]
-    def post(self) -> str:
+    def post(self) -> str | Response:
         to_query: dict[str, Any] = request.get_json(force=True)
+        if not isinstance(to_query, dict) or type(to_query.get('interactive', False)) is not bool:
+            api.abort(400, 'Expected a JSON object with an optional boolean interactive flag.')
+        interactive = to_query.get('interactive', False)
+        if interactive and not lacus.interactive_allowed:
+            api.abort(403, 'Programmatic captures are disabled by configuration.')
         if to_query.get('remote_headfull') and not lacus.remote_headed_allowed:
             api.abort(403, 'Remote headfull captures are disabled by configuration.')
         if proxy := to_query.get('proxy'):
@@ -181,12 +211,17 @@ class Enqueue(Resource):  # type: ignore[misc]
             max_retries=to_query.get('max_retries'),
             rendered_hostname_only=to_query.get('rendered_hostname_only', True),
             remote_headfull=to_query.get('remote_headfull', False),
+            interactive=interactive,
             force=to_query.get('force', False),
             recapture_interval=to_query.get('recapture_interval', 300),
             final_wait=to_query.get('final_wait', 5),
             priority=to_query.get('priority', 0),
             uuid=to_query.get('uuid', None)
         )
+        if interactive:
+            response = jsonify(perma_uuid)
+            response.headers['X-Lacus-Session'] = _session_token(perma_uuid)
+            return response
         return perma_uuid
 
 
@@ -196,6 +231,7 @@ class Enqueue(Resource):  # type: ignore[misc]
 class CaptureStatusQuery(Resource):  # type: ignore[misc]
 
     def get(self, capture_uuid: str) -> CaptureStatus:
+        _live_session(capture_uuid)
         return lacus.core.get_capture_status(capture_uuid)
 
 
@@ -205,12 +241,13 @@ class CaptureStatusQuery(Resource):  # type: ignore[misc]
 class CaptureResult(Resource):  # type: ignore[misc]
 
     def get(self, capture_uuid: str) -> CaptureResponse:
+        _live_session(capture_uuid)
         return lacus.core.get_capture(capture_uuid)
 
 
 remote_headed_status_model = api.model('SessionStatusModel', {
-    'uuid': fields.String(description='Capture UUID associated with the remote headed session'),
-    'status': fields.String(description='High-level remote headed session status (unknown, starting, ready, error, stopped, expired).'),
+    'uuid': fields.String(description='Capture UUID associated with the session'),
+    'status': fields.String(description='Session status (starting, ready, finishing, aborting, aborted, error, stopped, expired).'),
     'raw_status': fields.Integer(description='Numeric SessionStatus value as stored in Redis.'),
     'finish_requested': fields.Boolean(description='Whether a final capture was requested for this session.'),
     'view_url': fields.String(description='Optional public URL to open in a browser to view the session, if configured by the deployment.'),
@@ -232,12 +269,14 @@ def _session_status_to_str(status: int) -> str:
 
 
 @api.route('/interactive/<uuid:capture_uuid>')
-@api.doc(description='Get the status and public view details for a remote headed capture session.',
-         params={'capture_uuid': 'The UUID of the remote headfull capture'})
+@api.doc(description='Get live session status or remote desktop view details.',
+         params={'capture_uuid': 'The capture UUID'})
 class RemoteHeadedSession(Resource):  # type: ignore[misc]
 
     @api.marshal_with(remote_headed_status_model, skip_none=True)  # type: ignore[untyped-decorator]
     def get(self, capture_uuid: str) -> dict[str, Any]:
+        if session := _live_session(capture_uuid):
+            return session.metadata() or {}
         if not lacus.remote_headed_allowed:
             api.abort(403, 'Remote headfull captures are disabled by configuration.')
         meta: SessionMetadata | None = lacus.core.get_session_metadata(capture_uuid)
@@ -258,11 +297,17 @@ class RemoteHeadedSession(Resource):  # type: ignore[misc]
 
 
 @api.route('/interactive/<uuid:capture_uuid>/finish')
-@api.doc(description='Request a final capture of the current page for a remote headed session.',
-         params={'capture_uuid': 'The UUID of the remote headfull capture'})
+@api.doc(description='Request a final capture of the current page.',
+         params={'capture_uuid': 'The capture UUID'})
 class RemoteHeadedFinish(Resource):  # type: ignore[misc]
 
     def post(self, capture_uuid: str) -> tuple[dict[str, Any], int]:
+        if session := _live_session(capture_uuid):
+            try:
+                session.request_finish()
+            except InteractiveError as exc:
+                return {'error': str(exc)}, exc.status
+            return {'uuid': capture_uuid, 'status': 'finishing'}, 202
         if not lacus.remote_headed_allowed:
             return {'error': 'Remote headfull captures are disabled by configuration.'}, 403
         if not lacus.core.request_finish(capture_uuid):
@@ -290,6 +335,61 @@ class RemoteHeadedFinish(Resource):  # type: ignore[misc]
             'status': _session_status_to_str(status_int),
             'raw_status': status_int,
         }, 409
+
+
+action_model = api.model('InteractiveAction', {
+    'action': fields.String(required=True, description='Playwright operation', example='click'),
+    'command_id': fields.String(description='Unique per session. Generated if omitted.'),
+    'timeout_ms': fields.Integer(description='Per-action deadline in ms (1 to 60000)', default=10000),
+    'selector': fields.String(description='Playwright locator selector'),
+    'x': fields.Float(description='Horizontal CSS pixel offset'),
+    'y': fields.Float(description='Vertical CSS pixel offset'),
+    'url': fields.String(description='HTTP(S) URL for goto or URL pattern for wait_for_url'),
+    'name': fields.String(description='Attribute name for get_attribute'),
+    'value': fields.String(description='Text for fill'),
+    'key': fields.String(description='Key or combination for press'),
+})
+
+
+batch_model = api.model('InteractiveBatch', {
+    'commands': fields.List(fields.Nested(action_model), required=True, description='1 to 32 ordered actions'),
+    'timeout_ms': fields.Integer(description='Batch deadline including queue time in ms (1 to 60000)', default=60000),
+})
+
+
+@api.route('/interactive/<uuid:capture_uuid>/batch')
+@api.doc(description='Run validated actions in order. Stops at the first failure. Requires X-Lacus-Session.')
+class LiveBatch(Resource):  # type: ignore[misc]
+    @api.doc(body=batch_model)  # type: ignore[untyped-decorator]
+    def post(self, capture_uuid: str) -> tuple[dict[str, Any], int]:
+        session = _live_session(capture_uuid)
+        if not session:
+            return {'error': 'Unknown programmatic session'}, 404
+        try:
+            batch = InteractiveBatch.model_validate(request.get_json(force=True))
+        except ValidationError as exc:
+            return {'error': 'Invalid batch', 'details': exc.errors(include_input=False, include_context=False)}, 400
+        try:
+            reply = session.execute(batch)
+        except InteractiveError as exc:
+            return {'error': str(exc)}, exc.status
+        if not reply['success']:
+            return reply, 504 if reply.get('timeout') else 422
+        return reply, 200
+
+
+@api.route('/interactive/<uuid:capture_uuid>/abort')
+@api.doc(description='Stop a programmatic session without a final snapshot. Requires X-Lacus-Session.')
+class LiveAbort(Resource):  # type: ignore[misc]
+    def post(self, capture_uuid: str) -> tuple[dict[str, Any], int]:
+        session = _live_session(capture_uuid)
+        if not session:
+            return {'error': 'Unknown programmatic session'}, 404
+        try:
+            lacus.core.abort_interactive(session)
+        except InteractiveError as exc:
+            return {'error': str(exc)}, exc.status
+        return {'uuid': capture_uuid, 'status': 'aborting'}, 202
 
 
 stats_model = api.model('StatsModel', {
@@ -361,7 +461,8 @@ class OngoingCaptures(Resource):  # type: ignore[misc]
             return _ongoing
         to_return: dict[str, dict[str, dict[str, Any] | str]] = defaultdict(dict)
         for uuid, capture_time in _ongoing:
-            to_return[uuid]['settings'] = lacus.monitoring.get_capture_settings(uuid)
+            if not lacus.core.redis.exists(InteractiveSession(lacus.core.redis, uuid).key):
+                to_return[uuid]['settings'] = lacus.monitoring.get_capture_settings(uuid)
             to_return[uuid]['capture_time'] = capture_time
         return to_return
 
@@ -380,7 +481,8 @@ class EnqueuedCaptures(Resource):  # type: ignore[misc]
             return enqueued
         to_return: dict[str, dict[str, dict[str, Any] | str | float]] = defaultdict(dict)
         for uuid, priority in enqueued:
-            to_return[uuid]['settings'] = lacus.monitoring.get_capture_settings(uuid)
+            if not lacus.core.redis.exists(InteractiveSession(lacus.core.redis, uuid).key):
+                to_return[uuid]['settings'] = lacus.monitoring.get_capture_settings(uuid)
             to_return[uuid]['priority'] = priority
         return to_return
 

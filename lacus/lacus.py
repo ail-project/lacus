@@ -40,6 +40,7 @@ class Lacus():
             decode_responses=True,
             health_check_interval=10)
 
+        self.interactive_allowed = get_config('generic', 'allow_interactive', quiet=True)
         self.headed_allowed = get_config('generic', 'allow_headed')
 
         if remote_headed_settings := get_config('generic', 'remote_headed_settings'):
@@ -186,6 +187,7 @@ class Lacus():
     def get_settings(self) -> dict[str, str | bool | int]:
         """The public settings for the instance"""
         return {
+            "interactive_allowed": self.interactive_allowed,
             "headed_allowed": self.headed_allowed,
             "remote_headed_allowed": self.remote_headed_allowed,
             "trusted_timestamps_default": self.tt_default_enabled,

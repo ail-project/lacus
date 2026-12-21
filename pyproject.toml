@@ -11,14 +11,14 @@ dependencies = [
     "redis[hiredis] (>=5.0.0,<6.0.0)",
     "flask-restx (>=1.3.2)",
     "gunicorn[setproctitle] (>=27.0.1)",
-    "lacuscore (>=1.28.7)",
+    "lacuscore (>=1.28.9.dev1)",
     "rich (>=15.0.0)",
     "psutil (>=7.2.2)",
     "watchdog (>=7.1.1)",
     "orjson (>=3.11.3,<4.0.0)",
     "commented-configparser (>=3.0.0,<4.0.0)",
-    "lookyloo-models (>=0.5.0)",
-    "playwrightcapture (>=1.43.8)",
+    "lookyloo-models (>=0.5.6.dev1)",
+    "playwrightcapture (>=1.43.12.dev0)",
     "flask (>=3.1.3,<4.0.0)",
     "aiohttp (>=3.14.1,<4.0.0)",
     "multidict (>=7.2.1)",
@@ -49,3 +49,9 @@ types-psutil = "^7.2.2.20261206"
 [build-system]
 requires = ["poetry-core>=2.0"]
 build-backend = "poetry.core.masonry.api"
+
+# Temporary review commits. Switch to released packages before merging.
+[tool.poetry.dependencies]
+lookyloo-models = {git = "https://github.com/Terrtia/lookyloo-models.git", rev = "6375f1ccd5e485738e26fb8f67f2bfcdeeff137f"}
+playwrightcapture = {git = "https://github.com/Terrtia/PlaywrightCapture.git", rev = "76c08f155f65c2982e591ebd44a418976d2afc68"}
+lacuscore = {git = "https://github.com/ail-project/LacusCore.git", rev = "ee266d436d03e32c49bc79da7ee62c8277280b1d"}

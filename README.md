@@ -4,6 +4,56 @@
 
 A capturing system using playwright, as a web service.
 
+## Programmatic interactive sessions
+
+Install Lacus using the instructions below. To exercise the API from Python,
+install a version of PyLacus with `client.interactive_capture()` support.
+
+Set `"allow_interactive": true` in `config/generic.json` and restart the
+web service and capture workers. The default is off. Any client with access
+to enqueue can open a session when enabled. Restrict access to trusted
+clients, use HTTPS across networks and keep the same persistent secret key
+on all API workers. Forward the `X-Lacus-Session` header in both directions
+and keep it out of access logs. Allow time for synchronous commands in your
+web server and proxy timeouts, including a few seconds of overhead.
+
+1. Send `POST /enqueue` with `{"url":"https://example.org/","interactive":true}`.
+   Save the JSON UUID and use the returned `X-Lacus-Session` header on every
+   subsequent request for that UUID, including status and results. PyLacus
+   handles this automatically when you reuse the same client.
+2. Poll `GET /interactive/{uuid}` until the status changes from `starting`
+   to `ready`. Each open session occupies a capture slot.
+3. Send `POST /interactive/{uuid}/batch` with 1–32 ordered commands, for example
+   `{"commands":[{"action":"get_html"},{"action":"screenshot_element","selector":"h1"}]}`.
+   Each entry in `results` contains a `result`, with `encoding` set to `base64`
+   for binary data. The first command ID identifies the batch in the reply.
+   Send a single click as `{"commands":[{"action":"click","selector":"h1","x":10,"y":12}]}`.
+   Offsets use CSS pixels from the top left of the element PNG. Only the
+   client contacts its analysis service. See `PyLacus/examples/interactive_capture.py`.
+4. Send `POST /interactive/{uuid}/finish` to capture the current page. Wait
+   for `stopped`, then read `GET /capture_result/{uuid}`. To cancel a queued or
+   active job, send `POST /interactive/{uuid}/abort`. Terminal states
+   `aborted`, `expired` and `error` have an error result.
+
+Programmatic sessions use a single page with depth zero and run headless by
+default. Xpra uses the separate, mutually exclusive `remote_headfull` option.
+The session lifetime includes browser startup, client analysis and finalization.
+It is limited by `general_timeout_in_sec` and the server's `max_capture_time`.
+Each command has a `timeout_ms` of 1–60000 (default 10000). The overall batch
+deadline includes queue time and is the smaller of the sum of those timeouts
+and the top-level `timeout_ms` (default and maximum 60000).
+
+An invalid batch returns HTTP 400 before any command runs. All command IDs are
+reserved on submission, including the ones after a failed step. Reusing an ID
+in another batch returns HTTP 409. When execution fails, the response contains
+`failed_index` (zero-based), `error` and the completed `results`. HTTP 422 indicates
+an action error and HTTP 504 indicates a timeout. No subsequent command runs
+after the failed step. No rollback occurs. If the reply was lost, inspect the
+page before repeating any side effects.
+
+This API replaces the draft `/action` route. Update the client, API and worker
+together after draining any existing interactive sessions.
+
 # Install guide with Docker or Podman
 
 **This install method is not very well supported, use only if you know what you're doing, and are ready to debug issues you may encounter**
