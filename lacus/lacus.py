@@ -157,6 +157,9 @@ class Lacus():
                     self.logger.warning(f'The proxy config for {name} is unreachable: {settings["proxy_url"]}')
         return to_return
 
+    def get_proxies_urls(self) -> list[str]:
+        return [settings['proxy_url'] for settings in self.get_proxies().values()]
+
     def get_proxies(self) -> dict[str, Any]:
         """
         Get the pre-configured proxies from the configuration.

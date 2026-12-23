@@ -61,7 +61,7 @@ class CaptureManager(AbstractManager):
             if len(self.lacus.monitoring.get_enqueued_captures()) > 0:
                 self.logger.debug(f'Max amount of captures in parallel reached ({len(self.captures)})')
             return
-        async for capture_task in self.lacus.core.consume_queue(max_new_captures):
+        async for capture_task in self.lacus.core.consume_queue(max_new_captures, self.lacus.get_proxies_urls()):
             self.captures.add(capture_task)
             self.set_running()
             capture_task.add_done_callback(clear_list_callback)

@@ -1911,20 +1911,20 @@ referencing = ">=0.31.0"
 
 [[package]]
 name = "lacuscore"
-version = "1.28.8"
+version = "1.28.10"
 description = "Core of Lacus, usable as a module"
 optional = false
 python-versions = "<3.16,>=3.11"
 groups = ["main"]
 files = [
-    {file = "lacuscore-1.28.8-py3-none-any.whl", hash = "sha256:3ab6c94fc084d6b6c8e2b264012d10c2b8a35eb39895bd61a337a4165a2a3260"},
-    {file = "lacuscore-1.28.8.tar.gz", hash = "sha256:71a2e1d763048d55bb2b932fc23b88a894fcf4d3b34f3682d5ab098a6ca0c7fb"},
+    {file = "lacuscore-1.28.10-py3-none-any.whl", hash = "sha256:978755e82111bf3c1a43a875c29a8401508240e4b0cbb0123aef351d1c2e740d"},
+    {file = "lacuscore-1.28.10.tar.gz", hash = "sha256:5813fa4c6e6ee0174bad1be6ec3ce936aa94da50c6ef8f807b97945fb92ceb58"},
 ]
 
 [package.dependencies]
 dnspython = ">=2.9.0,<3.0.0"
-lookyloo-models = ">=0.5.0"
-playwrightcapture = {version = ">=1.43.9", extras = ["recaptcha"]}
+lookyloo-models = ">=0.5.6"
+playwrightcapture = {version = ">=1.43.12", extras = ["recaptcha"]}
 pydantic = ">=2.14.4"
 redis = {version = ">=5.3.0,<6.0.0", extras = ["hiredis"]}
 typing-extensions = {version = ">=4.12.2,<5.0.0", markers = "python_version < \"3.12\""}
@@ -2071,14 +2071,14 @@ mypy_extensions = ">=1.2.0"
 
 [[package]]
 name = "lookyloo-models"
-version = "0.5.5"
+version = "0.5.6"
 description = "All the Pydantic models used across Lookyloo"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "lookyloo_models-0.5.5-py3-none-any.whl", hash = "sha256:cb69051e04c5d00c956a97131d453fefd5e777dff2b07ebecef4dda15d9fb0c6"},
-    {file = "lookyloo_models-0.5.5.tar.gz", hash = "sha256:eb96281a0513dcb40a1638e26167c989f23c5dc18c3fce9bb613d83034185a57"},
+    {file = "lookyloo_models-0.5.6-py3-none-any.whl", hash = "sha256:b9f2f187e3475d71741e74c8176ded74ff473ab10ea8932eea8f2f0122111bb5"},
+    {file = "lookyloo_models-0.5.6.tar.gz", hash = "sha256:760f426009ae719fe783a4a5ad994396be21f84204f69add0055b207b2c2e9d6"},
 ]
 
 [package.dependencies]
@@ -4801,4 +4801,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "75978e9d28ef1301faf3891ecc7e533843964111b74d0294c281ff2284cb3e2d"
+content-hash = "1cdda9b2ee839d3957c9138f2d7b5072743f39e2e85b37403d643033d46072fc"
