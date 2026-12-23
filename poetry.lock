@@ -2874,14 +2874,14 @@ black = ["black (>=25.9.0)"]
 
 [[package]]
 name = "playwrightcapture"
-version = "1.43.11"
+version = "1.43.12"
 description = "A simple library to capture websites using playwright"
 optional = false
 python-versions = "<3.16,>=3.11"
 groups = ["main"]
 files = [
-    {file = "playwrightcapture-1.43.11-py3-none-any.whl", hash = "sha256:69e4a65411b9692a25131c77a1645b9ab897392f8915767c09d6fea3d5dbc4ea"},
-    {file = "playwrightcapture-1.43.11.tar.gz", hash = "sha256:459941f156a9056e83f120470d5c54436a4234a469074d92ea117b5987219af6"},
+    {file = "playwrightcapture-1.43.12-py3-none-any.whl", hash = "sha256:10841b511236f42f35c36c64e7087bfe04b9e5775c53b7dd15bc37567672ef7f"},
+    {file = "playwrightcapture-1.43.12.tar.gz", hash = "sha256:d8cb2f80e75c51db56cce8bf3de086eeb09d5d6d390db529c8c60142f2e6dcd8"},
 ]
 
 [package.dependencies]
@@ -2890,9 +2890,9 @@ aiohttp-socks = ">=0.12.0"
 beautifulsoup4 = {version = ">=4.15.0", extras = ["charset-normalizer", "lxml"]}
 charset-normalizer = ">=3.4.6,<4.0.0"
 dnspython = ">=2.9.0,<3.0.0"
-lookyloo-models = ">=0.5.2"
+lookyloo-models = ">=0.5.5"
 meteorjson = {version = ">=3.12,<4", extras = ["orjson"]}
-playwright = ">=1.66.0"
+playwright = ">=1.66.1"
 playwright-stealth = ">=2.0.3"
 pure-magic-rs = ">=0.6.2"
 pydub-ng = {version = ">=0.2.0", optional = true, markers = "extra == \"recaptcha\""}
@@ -3720,14 +3720,14 @@ files = [
 
 [[package]]
 name = "pygments"
-version = "2.21.0"
+version = "2.21.1"
 description = "Pygments is a syntax highlighting package written in Python."
 optional = false
 python-versions = ">=3.9"
 groups = ["main"]
 files = [
-    {file = "pygments-2.21.0-py3-none-any.whl", hash = "sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"},
-    {file = "pygments-2.21.0.tar.gz", hash = "sha256:610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c"},
+    {file = "pygments-2.21.1-py3-none-any.whl", hash = "sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6"},
+    {file = "pygments-2.21.1.tar.gz", hash = "sha256:53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d"},
 ]
 
 [package.extras]
@@ -4801,4 +4801,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "0eb423d20b1c482f83f58bbbf2053f70ec1ba1ac4674a3995becd78448c38317"
+content-hash = "75978e9d28ef1301faf3891ecc7e533843964111b74d0294c281ff2284cb3e2d"
